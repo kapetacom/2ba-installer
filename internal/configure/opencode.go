@@ -47,12 +47,12 @@ func opencodeModalities() map[string]any {
 	return map[string]any{"input": []string{"text", "image"}, "output": []string{"text"}}
 }
 
-// opencodeContextSize mirrors the other declarative targets (kimi, openclaw,
-// zcode): 2ba does not advertise a per-model context window, so a conservative
-// value only affects when OpenCode compacts. Without it OpenCode treats the
-// window as unknown and never triggers auto-compaction (only manual /compact
-// and the one-shot overflow recovery work).
-const opencodeContextSize = 262144
+// opencodeContextSize matches Amber's live context window (500k), mirroring
+// the other declarative targets (kimi, openclaw, zcode): 2ba does not
+// advertise a per-model context window. Without it OpenCode treats the window
+// as unknown and never triggers auto-compaction (only manual /compact and the
+// one-shot overflow recovery work).
+const opencodeContextSize = 500000
 
 // opencodeOutputSize matches OpenCode's own default for models absent from
 // its catalog; declaring it keeps the effective output cap unchanged.

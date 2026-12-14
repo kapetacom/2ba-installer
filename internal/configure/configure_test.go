@@ -133,7 +133,7 @@ func TestOpencodeAddKeepsUserProvider(t *testing.T) {
 		t.Errorf("model must declare image input:\n%s", oc)
 	}
 	// without a limit OpenCode never triggers auto-compaction
-	if lim, _ := m["limit"].(map[string]any); lim["context"] != float64(262144) || lim["output"] != float64(32000) {
+	if lim, _ := m["limit"].(map[string]any); lim["context"] != float64(500000) || lim["output"] != float64(32000) {
 		t.Errorf("model must declare context/output limits:\n%s", oc)
 	}
 }
@@ -198,7 +198,7 @@ func TestOpencodeUpgradesOldEntryWithModelConfig(t *testing.T) {
 	if input, _ := mods["input"].([]any); len(input) != 2 || input[0] != "text" || input[1] != "image" {
 		t.Errorf("modalities not added:\n%s", oc)
 	}
-	if lim, _ := m["limit"].(map[string]any); lim["context"] != float64(262144) || lim["output"] != float64(32000) {
+	if lim, _ := m["limit"].(map[string]any); lim["context"] != float64(500000) || lim["output"] != float64(32000) {
 		t.Errorf("limits not added:\n%s", oc)
 	}
 	if m["name"] != "Amber (2ba.ai)" {
@@ -282,7 +282,8 @@ func TestKimiAppendBlock(t *testing.T) {
 		"[models.2ba-amber]",
 		`provider = "2ba"`,
 		`model = "amber"`,
-		"max_context_size = 262144",
+		"max_context_size = 500000",
+		"max_input_size = 290000",
 		`capabilities = ["thinking", "image_in", "tool_use"]`,
 	} {
 		if !strings.Contains(string(got), want) {
@@ -637,7 +638,7 @@ func TestTwocodeAddCreatesFile(t *testing.T) {
 	if p.Label != "2ba" || p.APIFormat != "openai-chat-completions" || p.BaseURL != testBase || p.APIKey != "tuba-sk-twocode-key" {
 		t.Errorf("provider fields wrong:\n%s", data)
 	}
-	if len(p.Models) != 1 || p.Models[0].ModelID != "amber" || p.Models[0].ContextWindow != 262144 {
+	if len(p.Models) != 1 || p.Models[0].ModelID != "amber" || p.Models[0].ContextWindow != 500000 {
 		t.Errorf("model entry wrong:\n%s", data)
 	}
 	// "off" is mandatory — the desktop rejects the whole store without it
@@ -1218,8 +1219,8 @@ func TestPiAddCreatesFile(t *testing.T) {
 	if len(in) != 2 || in[0] != "text" || in[1] != "image" {
 		t.Errorf("model must declare image input:\n%s", data)
 	}
-	if p.Models[0].ContextWindow != 262144 {
-		t.Errorf("context window = %d, want 262144:\n%s", p.Models[0].ContextWindow, data)
+	if p.Models[0].ContextWindow != 500000 {
+		t.Errorf("context window = %d, want 500000:\n%s", p.Models[0].ContextWindow, data)
 	}
 	if st, _ := os.Stat(piModels(home)); st.Mode().Perm() != 0o600 {
 		t.Errorf("models.json perms = %v, want 0600", st.Mode().Perm())
@@ -1294,7 +1295,7 @@ func TestPiUpgradesOldEntry(t *testing.T) {
 	if m["reasoning"] != true {
 		t.Errorf("reasoning not backfilled:\n%s", data)
 	}
-	if m["contextWindow"] != float64(262144) {
+	if m["contextWindow"] != float64(500000) {
 		t.Errorf("contextWindow not backfilled:\n%s", data)
 	}
 	if input, _ := m["input"].([]any); len(input) != 2 || input[0] != "text" || input[1] != "image" {
@@ -1735,7 +1736,7 @@ func TestOpenclawAddCreatesFile(t *testing.T) {
 	if len(m.Input) != 2 || m.Input[0] != "text" || m.Input[1] != "image" {
 		t.Errorf("model must declare image input:\n%s", data)
 	}
-	if m.ContextWindow != 262144 || m.MaxTokens != 8192 {
+	if m.ContextWindow != 500000 || m.MaxTokens != 8192 {
 		t.Errorf("model limits wrong: %+v\n%s", m, data)
 	}
 	if got := root.Agents.Defaults.Model; got == nil {
@@ -1849,7 +1850,7 @@ func TestOpenclawUpgradesOldEntry(t *testing.T) {
 	if input, _ := m["input"].([]any); len(input) != 2 || input[0] != "text" || input[1] != "image" {
 		t.Errorf("input modalities not backfilled:\n%s", data)
 	}
-	if m["contextWindow"] != float64(262144) || m["maxTokens"] != float64(8192) {
+	if m["contextWindow"] != float64(500000) || m["maxTokens"] != float64(8192) {
 		t.Errorf("limits not backfilled: %+v\n%s", m, data)
 	}
 	if _, has := m["cost"]; !has {

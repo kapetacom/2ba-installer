@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 )
 
-// zcodeContextSize mirrors kimiContextSize: 2ba does not advertise a per-model
-// context window, so a conservative value only affects when ZCode compacts.
-const zcodeContextSize = 262144
+// zcodeContextSize matches Amber's live context window (500k): 2ba does not
+// advertise a per-model context window, so this governs when ZCode compacts.
+const zcodeContextSize = 500000
 
 // zcodeHome returns $ZCODE_HOME or ~/.zcode.
 func zcodeHome() string {
