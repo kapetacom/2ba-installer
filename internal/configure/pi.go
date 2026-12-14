@@ -78,6 +78,10 @@ func patchPiModel(provider any, model string) bool {
 				changed = true
 			}
 		}
+		if isLegacyContextSize(m["contextWindow"]) {
+			m["contextWindow"] = zcodeContextSize
+			changed = true
+		}
 	}
 	if !ours {
 		return false

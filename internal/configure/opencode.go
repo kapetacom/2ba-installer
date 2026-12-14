@@ -108,8 +108,11 @@ func patchOpencodeModel(provider any, model string) bool {
 		m["modalities"] = opencodeModalities()
 		changed = true
 	}
-	if _, ok := m["limit"]; !ok {
+	if raw, exists := m["limit"]; !exists {
 		m["limit"] = opencodeLimit()
+		changed = true
+	} else if lim, ok := raw.(map[string]any); ok && isLegacyContextSize(lim["context"]) {
+		lim["context"] = opencodeContextSize
 		changed = true
 	}
 	return changed

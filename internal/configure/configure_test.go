@@ -1125,7 +1125,7 @@ func TestNoBackupOnNoOp(t *testing.T) {
 	twc := twocodeFile(home)
 	mustWrite(t, twc, `{"schemaVersion":2,"providers":[{"providerId":"custom-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","label":"2ba","apiFormat":"openai-chat-completions","baseURL":"`+testBase+`","apiKey":"old","models":[{"modelId":"amber","thinkingLevels":["off","low","medium","high"],"defaultThinkingLevel":"medium"}],"createdAt":1,"updatedAt":1}]}`)
 	mustWrite(t, claudeSettings(home), `{"env":{"ANTHROPIC_BASE_URL":"https://api.2ba.ai","ANTHROPIC_AUTH_TOKEN":"old"}}`)
-	mustWrite(t, piModels(home), `{"providers":{"2ba":{"baseUrl":"`+testBase+`","api":"openai-completions","apiKey":"old","compat":{"supportsDeveloperRole":false},"models":[{"id":"amber","name":"Amber (2ba.ai)","reasoning":true,"input":["text","image"],"contextWindow":262144}]}}}`)
+	mustWrite(t, piModels(home), `{"providers":{"2ba":{"baseUrl":"`+testBase+`","api":"openai-completions","apiKey":"old","compat":{"supportsDeveloperRole":false},"models":[{"id":"amber","name":"Amber (2ba.ai)","reasoning":true,"input":["text","image"],"contextWindow":500000}]}}}`)
 
 	env, buf := newEnv(t, home, "amber", "k", false)
 	ConfigureZcode(env)
@@ -1393,7 +1393,7 @@ func TestPiDryRun(t *testing.T) {
 
 func TestPiDryRunExisting(t *testing.T) {
 	home := t.TempDir()
-	existing := `{"providers": {"2ba": {"baseUrl": "` + testBase + `", "api": "openai-completions", "apiKey": "k", "compat": {"supportsDeveloperRole": false}, "models": [{"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true, "input": ["text", "image"], "contextWindow": 262144}]}}}`
+	existing := `{"providers": {"2ba": {"baseUrl": "` + testBase + `", "api": "openai-completions", "apiKey": "k", "compat": {"supportsDeveloperRole": false}, "models": [{"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true, "input": ["text", "image"], "contextWindow": 500000}]}}}`
 	mustWrite(t, piModels(home), existing)
 	env, buf := newEnv(t, home, "amber", "k", true)
 	ConfigurePi(env)
@@ -1965,7 +1965,7 @@ func TestOpenclawDryRunExisting(t *testing.T) {
 						map[string]any{
 							"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true,
 							"input":         []string{"text", "image"},
-							"contextWindow": 262144, "maxTokens": 8192,
+							"contextWindow": 500000, "maxTokens": 8192,
 							"cost": map[string]any{"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0},
 						},
 					},
@@ -2156,7 +2156,7 @@ func TestOpenclawUpgradesLegacyStringDefault(t *testing.T) {
 						map[string]any{
 							"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true,
 							"input":         []string{"text", "image"},
-							"contextWindow": 262144, "maxTokens": 8192,
+							"contextWindow": 500000, "maxTokens": 8192,
 							"cost": map[string]any{"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0},
 						},
 					},
@@ -2620,5 +2620,87 @@ func TestHermesIncompatibleModelShape(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(hermesConfig(home)); string(got) != seed {
 		t.Errorf("file was modified despite shape warning:\n%s", got)
+	}
+}
+
+func TestLegacyContextSizeUpgradedInPlace(t *testing.T) {
+	// Upgrading the installer's old 262144 default must reach existing configs
+	// across all JSON targets while leaving user-customized values (128000) alone.
+	opencodeOld := map[string]any{
+		"models": map[string]any{
+			"amber": map[string]any{
+				"reasoning":   true,
+				"interleaved": "reasoning_content",
+				"modalities":  opencodeModalities(),
+				"limit":       map[string]any{"context": float64(262144), "output": float64(32000)},
+			},
+		},
+	}
+	if !patchOpencodeModel(opencodeOld, "amber") {
+		t.Fatal("opencode 262144 was not upgraded")
+	}
+	if got := opencodeOld["models"].(map[string]any)["amber"].(map[string]any)["limit"].(map[string]any)["context"]; got != 500000 {
+		t.Fatalf("opencode upgraded context = %v, want 500000", got)
+	}
+	opencodeCustom := map[string]any{
+		"models": map[string]any{
+			"amber": map[string]any{
+				"reasoning":   true,
+				"interleaved": "reasoning_content",
+				"modalities":  opencodeModalities(),
+				"limit":       map[string]any{"context": float64(128000), "output": float64(32000)},
+			},
+		},
+	}
+	if patchOpencodeModel(opencodeCustom, "amber") {
+		t.Fatal("opencode custom 128000 should not be overwritten")
+	}
+
+	zcodeOld := map[string]any{
+		"models": map[string]any{
+			"amber": map[string]any{
+				"reasoning":  zcodeReasoning(),
+				"modalities": zcodeModalities(),
+				"limit":      map[string]any{"context": float64(262144)},
+			},
+		},
+	}
+	if !patchZcodeModel(zcodeOld, "amber") {
+		t.Fatal("zcode 262144 was not upgraded")
+	}
+	if got := zcodeOld["models"].(map[string]any)["amber"].(map[string]any)["limit"].(map[string]any)["context"]; got != 500000 {
+		t.Fatalf("zcode upgraded context = %v, want 500000", got)
+	}
+
+	piOld := map[string]any{
+		"compat": map[string]any{"supportsDeveloperRole": false},
+		"models": []any{map[string]any{"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true, "input": []any{"text", "image"}, "contextWindow": float64(262144)}},
+	}
+	if !patchPiModel(piOld, "amber") {
+		t.Fatal("pi 262144 was not upgraded")
+	}
+	if got := piOld["models"].([]any)[0].(map[string]any)["contextWindow"]; got != 500000 {
+		t.Fatalf("pi upgraded contextWindow = %v, want 500000", got)
+	}
+
+	openclawOld := map[string]any{
+		"models": []any{map[string]any{"id": "amber", "name": "Amber (2ba.ai)", "reasoning": true, "input": []any{"text", "image"}, "contextWindow": float64(262144), "maxTokens": float64(8192), "cost": openclawCost()}},
+	}
+	if !patchOpenclawModel(openclawOld, "amber") {
+		t.Fatal("openclaw 262144 was not upgraded")
+	}
+	if got := openclawOld["models"].([]any)[0].(map[string]any)["contextWindow"]; got != 500000 {
+		t.Fatalf("openclaw upgraded contextWindow = %v, want 500000", got)
+	}
+
+	twocodeOld := []any{map[string]any{
+		"baseURL": testBase,
+		"models":  []any{map[string]any{"modelId": "amber", "thinkingLevels": twocodeThinkingLevels, "defaultThinkingLevel": "medium", "contextWindow": float64(262144)}},
+	}}
+	if !patchTwocodeThinking(twocodeOld, testBase, "amber") {
+		t.Fatal("2ba-code 262144 was not upgraded")
+	}
+	if got := twocodeOld[0].(map[string]any)["models"].([]any)[0].(map[string]any)["contextWindow"]; got != 500000 {
+		t.Fatalf("2ba-code upgraded contextWindow = %v, want 500000", got)
 	}
 }

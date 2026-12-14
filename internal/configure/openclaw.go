@@ -94,7 +94,7 @@ func patchOpenclawModel(provider any, model string) bool {
 			m["input"] = []string{"text", "image"}
 			changed = true
 		}
-		if _, ok := m["contextWindow"]; !ok {
+		if cur, ok := m["contextWindow"]; !ok || isLegacyContextSize(cur) {
 			m["contextWindow"] = openclawContextSize
 			changed = true
 		}

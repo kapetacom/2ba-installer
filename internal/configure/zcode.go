@@ -7,7 +7,18 @@ import (
 
 // zcodeContextSize matches Amber's live context window (500k): 2ba does not
 // advertise a per-model context window, so this governs when ZCode compacts.
-const zcodeContextSize = 500000
+const (
+	zcodeContextSize  = 500000
+	legacyContextSize = 262144
+)
+
+// isLegacyContextSize reports whether a JSON-decoded number matches the old
+// 262144 window written by previous installer releases. Upgrade paths replace
+// only this exact value, leaving user-chosen context limits untouched.
+func isLegacyContextSize(v any) bool {
+	n, ok := v.(float64)
+	return ok && n == legacyContextSize
+}
 
 // zcodeHome returns $ZCODE_HOME or ~/.zcode.
 func zcodeHome() string {
@@ -78,6 +89,10 @@ func patchZcodeModel(provider any, model string) bool {
 			mods["input"] = []string{"text", "image"}
 			changed = true
 		}
+	}
+	if lim, ok := m["limit"].(map[string]any); ok && isLegacyContextSize(lim["context"]) {
+		lim["context"] = zcodeContextSize
+		changed = true
 	}
 	return changed
 }
