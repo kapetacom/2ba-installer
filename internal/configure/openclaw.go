@@ -26,10 +26,10 @@ func openclawConfigFile() string {
 	return filepath.Join(OpenclawStateDir(), "openclaw.json")
 }
 
-// openclawContextSize mirrors the other declarative targets: 2ba does not
-// advertise a per-model context window, so a conservative value only affects
-// when OpenClaw compacts.
-const openclawContextSize = 262144
+// openclawContextSize matches Amber's live context window (500k), mirroring
+// the other declarative targets: 2ba does not advertise a per-model context
+// window.
+const openclawContextSize = 500000
 
 // openclawMaxTokens is the max output tokens the installer declares; OpenClaw
 // stops generating at this limit, so we pick a generous value to avoid
@@ -94,7 +94,7 @@ func patchOpenclawModel(provider any, model string) bool {
 			m["input"] = []string{"text", "image"}
 			changed = true
 		}
-		if _, ok := m["contextWindow"]; !ok {
+		if cur, ok := m["contextWindow"]; !ok || isLegacyContextSize(cur) {
 			m["contextWindow"] = openclawContextSize
 			changed = true
 		}

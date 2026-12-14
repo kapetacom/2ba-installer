@@ -7,9 +7,14 @@ import (
 	"strings"
 )
 
-// kimiContextSize mirrors install.sh: 2ba does not advertise a per-model
-// context window, so a conservative value only affects when Kimi compacts.
-const kimiContextSize = 262144
+// kimiContextSize matches Amber's live context window (500k). kimiMaxInputSize
+// reserves headroom for Kimi Code's 128k compaction output budget plus
+// local-vs-server token-count drift (tool schemas + system prompt) so
+// auto-compaction triggers before prompt + max_tokens exceeds the server window.
+const (
+	kimiContextSize  = 500000
+	kimiMaxInputSize = 290000
+)
 
 // kimiModelKey sanitises the model into a bare TOML key (A-Za-z0-9_-),
 // replacing every other character with '-' (equivalent to
@@ -47,6 +52,7 @@ func managedKimiBlock(e *Env, providerType string) string {
 	b.WriteString("provider = \"2ba\"\n")
 	fmt.Fprintf(&b, "model = %q\n", e.Model)
 	fmt.Fprintf(&b, "max_context_size = %d\n", kimiContextSize)
+	fmt.Fprintf(&b, "max_input_size = %d\n", kimiMaxInputSize)
 	b.WriteString("capabilities = [\"thinking\", \"image_in\", \"tool_use\"]\n")
 	fmt.Fprintln(&b, BlockEnd)
 	return b.String()

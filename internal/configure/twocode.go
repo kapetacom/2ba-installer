@@ -247,6 +247,11 @@ func patchTwocodeThinking(providers []any, base, model string) bool {
 				obj["updatedAt"] = time.Now().UnixMilli()
 				changed = true
 			}
+			if isLegacyContextSize(m["contextWindow"]) {
+				m["contextWindow"] = zcodeContextSize
+				obj["updatedAt"] = time.Now().UnixMilli()
+				changed = true
+			}
 		}
 	}
 	return changed
